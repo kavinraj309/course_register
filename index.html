@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course Registration System</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px auto;
+        max-width: 850px;
+        background: #f9f9f9;
+        color: #333;
+      }
+      h1 {
+        text-align: center;
+        color: #222;
+      }
+      section {
+        background: #fff;
+        margin-bottom: 25px;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+        font-weight: bold;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        max-width: 350px;
+        padding: 10px;
+        margin-top: 5px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+      button {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        margin-top: 15px;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+      }
+      th {
+        background-color: #007bff;
+        color: white;
+      }
+      #message {
+        margin-top: 12px;
+        font-weight: bold;
+      }
+      .success {
+        color: green;
+      }
+      .error {
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Course Registration System</h1>
+
+    <!-- 1. Register Form -> Linked to POST /courses/register -->
+    <section>
+      <h2>Register for a Course</h2>
+      <form id="registerForm">
+        <label for="name">Student Name</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          placeholder="Enter your name"
+          required
+        />
+
+        <label for="emailId">Email ID</label>
+        <input
+          type="email"
+          id="emailId"
+          name="emailId"
+          placeholder="Enter your email"
+          required
+        />
+
+        <label for="courseName">Select Course</label>
+        <select id="courseName" name="courseName" required>
+          <option value="">-- Loading available courses --</option>
+        </select>
+
+        <button type="submit">Enroll Now</button>
+      </form>
+      <div id="message"></div>
+    </section>
+
+    <!-- 2. Available Courses -> Linked to GET /courses -->
+    <section>
+      <h2>Available Courses</h2>
+      <table id="coursesTable">
+        <thead>
+          <tr>
+            <th>Course ID</th>
+            <th>Course Name</th>
+            <th>Trainer</th>
+            <th>Duration (Weeks)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- 3. Enrolled Students -> Linked to GET /courses/enrolled -->
+    <section>
+      <h2>Enrolled Students</h2>
+      <table id="enrolledTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student Name</th>
+            <th>Email ID</th>
+            <th>Course Name</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <script>
+      // If running via VS Code Live Server (port 5500), change API_BASE to "http://localhost:8080"
+      const API_BASE = "";
+
+      // Fetch Available Courses (GET /courses) & populate dropdown + table
+      async function fetchCourses() {
+        try {
+          const res = await fetch(`${API_BASE}/courses`);
+          const courses = await res.json();
+
+          // Populate Table
+          const tbody = document.querySelector("#coursesTable tbody");
+          tbody.innerHTML = courses
+            .map(
+              (c) => `
+                    <tr>
+                        <td>${c.courseId}</td>
+                        <td>${c.courseName}</td>
+                        <td>${c.trainer}</td>
+                        <td>${c.durationInWeeks}</td>
+                    </tr>
+                `,
+            )
+            .join("");
+
+          // Populate Dropdown
+          const select = document.getElementById("courseName");
+          select.innerHTML =
+            `<option value="">-- Select a Course --</option>` +
+            courses
+              .map(
+                (c) =>
+                  `<option value="${c.courseName}">${c.courseName}</option>`,
+              )
+              .join("");
+        } catch (err) {
+          console.error("Failed to load courses:", err);
+        }
+      }
+
+      // Fetch Enrolled Students (GET /courses/enrolled)
+      async function fetchEnrolled() {
+        try {
+          const res = await fetch(`${API_BASE}/courses/enrolled`);
+          const students = await res.json();
+
+          const tbody = document.querySelector("#enrolledTable tbody");
+          tbody.innerHTML = students
+            .map(
+              (s) => `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td>${s.name}</td>
+                        <td>${s.emailId}</td>
+                        <td>${s.courseName}</td>
+                    </tr>
+                `,
+            )
+            .join("");
+        } catch (err) {
+          console.error("Failed to load enrolled students:", err);
+        }
+      }
+
+      // Submit Registration Form (POST /courses/register)
+      document
+        .getElementById("registerForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const msgDiv = document.getElementById("message");
+
+          // Send as URLSearchParams to match @RequestParam in CourseController
+          const params = new URLSearchParams();
+          params.append("name", document.getElementById("name").value);
+          params.append("emailId", document.getElementById("emailId").value);
+          params.append(
+            "courseName",
+            document.getElementById("courseName").value,
+          );
+
+          try {
+            const res = await fetch(`${API_BASE}/courses/register`, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: params,
+            });
+
+            const text = await res.text();
+            msgDiv.textContent = text;
+            msgDiv.className = "success";
+            this.reset();
+            fetchEnrolled(); // Refresh enrolled students table immediately
+          } catch (err) {
+            msgDiv.textContent = "Error: Could not connect to the server.";
+            msgDiv.className = "error";
+          }
+        });
+
+      // Initialize data on page load
+      window.addEventListener("DOMContentLoaded", () => {
+        fetchCourses();
+        fetchEnrolled();
+      });
+    </script>
+  </body>
+</html>
